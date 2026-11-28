@@ -47,6 +47,13 @@ class PendingSession(TypedDict):
     grid_energy_start_kwh: NotRequired[float | None]
     cost_sensor: NotRequired[str | None]
     cost_start: NotRequired[float | None]
+    # Rueckdatierung (0.11.0, siehe history.py): letzter Akkustand VOR dem
+    # Erkennen samt Zeitpunkt, wann HA das Einstecken bemerkt hat, und ob
+    # start_time vom Wallbox-Zaehler stammt. NotRequired wie oben.
+    soc_before: NotRequired[int | None]
+    soc_before_time: NotRequired[str | None]
+    detected_time: NotRequired[str | None]
+    start_time_measured: NotRequired[bool]
 
 
 class SessionStore:
@@ -74,12 +81,17 @@ class SessionStore:
         grid_energy_start_kwh: float | None = None,
         cost_sensor: str | None = None,
         cost_start: float | None = None,
+        start_time: str | None = None,
+        soc_before: int | None = None,
+        soc_before_time: str | None = None,
+        detected_time: str | None = None,
+        start_time_measured: bool = False,
     ) -> None:
         # Ueberschreibt einen evtl. noch offenen, nie beendeten Vorgang
         # desselben Fahrzeugs (z.B. nach einer verpassten Ladeende-Meldung) -
         # gleiches Verhalten wie beim bisherigen input_text.set_value.
         self._data[vehicle_external_id] = PendingSession(
-            start_time=dt_util.now().isoformat(),
+            start_time=start_time or dt_util.now().isoformat(),
             soc_start=soc_start,
             charging_type=charging_type,
             outside_temp_c=outside_temp_c,
@@ -89,6 +101,10 @@ class SessionStore:
             grid_energy_start_kwh=grid_energy_start_kwh,
             cost_sensor=cost_sensor,
             cost_start=cost_start,
+            soc_before=soc_before,
+            soc_before_time=soc_before_time,
+            detected_time=detected_time,
+            start_time_measured=start_time_measured,
         )
         await self._store.async_save(self._data)
 

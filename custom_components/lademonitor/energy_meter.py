@@ -25,7 +25,7 @@ from __future__ import annotations
 
 import logging
 
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, State
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -65,17 +65,31 @@ def read_counter(
     if state is None:
         _LOGGER.warning("Zähler %s existiert nicht", entity_id)
         return None
+    return _state_value(state, unit_factors)
+
+
+def state_to_kwh(state: State) -> float | None:
+    """Ein Zustand eines Energiezaehlers (z.B. aus dem Verlauf) in kWh."""
+    return _state_value(state, _UNIT_FACTORS, quiet=True)
+
+
+def _state_value(
+    state: State, unit_factors: dict[str, float] | None, quiet: bool = False
+) -> float | None:
+    entity_id = state.entity_id
     try:
         value = float(state.state)
     except (TypeError, ValueError):
-        _LOGGER.warning("Zähler %s liefert keinen Zahlenwert (%s)", entity_id, state.state)
+        if not quiet:
+            _LOGGER.warning("Zähler %s liefert keinen Zahlenwert (%s)", entity_id, state.state)
         return None
     if unit_factors is None:
         return value
     unit = str(state.attributes.get("unit_of_measurement") or "").strip().lower()
     factor = unit_factors.get(unit, 1.0 if not unit else None)
     if factor is None:
-        _LOGGER.warning("Zähler %s hat eine unbekannte Einheit (%s)", entity_id, unit)
+        if not quiet:
+            _LOGGER.warning("Zähler %s hat eine unbekannte Einheit (%s)", entity_id, unit)
         return None
     return value * factor
 

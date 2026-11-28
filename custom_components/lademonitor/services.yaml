@@ -75,12 +75,28 @@ begin_charging_session:
         Sein Stand wird jetzt gemerkt und beim Ladeende abgezogen. Dann schickt
         die Integration gemessene statt geschätzter kWh, und der Ladevorgang
         zählt bei Akku-Index und Ladeverlusten mit. Braucht
-        Lademonitor-Server 0.31.0 oder neuer.
+        Lademonitor-Server 0.31.0 oder neuer. Ab 0.11.0 sucht die Integration
+        im Verlauf außerdem den ersten Anstieg vor dem Erkennen: der ist dann
+        der gemessene Ladebeginn, und die vorher geladenen kWh zählen mit.
       example: sensor.wallbox_energy_total
       selector:
         entity:
           domain: sensor
           device_class: energy
+
+    soc_sensor:
+      name: Akkustand-Sensor
+      description: >-
+        Optional. Das Einstecken fällt erst beim nächsten Abruf der
+        Fahrzeug-Cloud auf. Mit diesem Sensor sucht die Integration im Verlauf
+        den letzten Akkustand davor, und der Server rechnet Start-SoC und
+        Startzeit zurück (Lademonitor-Server 0.58.0 oder neuer; braucht den
+        Recorder).
+      example: sensor.skoda_enyaq_battery_percentage
+      selector:
+        entity:
+          domain: sensor
+          device_class: battery
 
     grid_energy_sensor:
       name: Netzbezug-Zähler des Autos

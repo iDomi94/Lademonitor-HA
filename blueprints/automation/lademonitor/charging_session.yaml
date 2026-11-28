@@ -223,6 +223,10 @@ actions:
             # Integration, die das Feld (noch) nicht kennt.
             data: >-
               {%- set ns = namespace(data=begin_data) -%}
+              {%- if battery_soc_entity -%}
+                {#- Akkustand vor dem Einstecken aus dem Verlauf (Integration 0.11.0) -#}
+                {%- set ns.data = dict(ns.data, soc_sensor=battery_soc_entity) -%}
+              {%- endif -%}
               {%- if energy_entity -%}
                 {%- set ns.data = dict(ns.data, energy_sensor=energy_entity) -%}
               {%- endif -%}

@@ -139,6 +139,23 @@ the server estimates as before. The kWh count as measured at the charger, even
 if your home provider is set to "vehicle" in Lademonitor. Requires
 Lademonitor server 0.31.0.
 
+### Charging start detected late (since 0.11.0)
+
+Vehicle integrations read the car's state from the manufacturer cloud,
+usually every 5–30 minutes, so plugging in is only noticed at the next poll –
+on DC the state of charge may already be 20 points higher by then. When
+`begin_charging_session` gets the battery sensor as `soc_sensor` (the
+blueprint does this for you), the integration looks up the last value before
+detection in the Home Assistant history and sends it at the end of the
+charge. The server then moves start SoC and start time back, like the
+MyŠkoda poller in the server: only if that value is at most one hour old, and
+only as far as the gap physically allows (Lademonitor server 0.58.0; older
+servers ignore the fields).
+
+With a wallbox meter it is more precise: the meter's first rise before
+detection is the measured charging start, and the kWh charged until then are
+counted. Both need the recorder (default in Home Assistant).
+
 ### Solar/home battery: grid share and measured cost
 
 If you charge at home with solar panels or a home battery, only part of a
