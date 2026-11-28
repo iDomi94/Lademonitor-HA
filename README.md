@@ -147,6 +147,23 @@ Ist die Differenz unplausibel (0, negativ nach einem Zählerreset oder über
 gelten als an der Ladesäule gemessen, auch wenn dein Heim-Anbieter im
 Lademonitor auf „Fahrzeug" steht. Braucht Lademonitor-Server 0.31.0.
 
+### Zu spät erkannter Ladebeginn (ab 0.11.0)
+
+Die Fahrzeug-Integrationen lesen den Zustand aus der Hersteller-Cloud, meist
+alle 5–30 Minuten. Das Einstecken fällt deshalb erst beim nächsten Abruf auf –
+bei DC-Laden kann der Akkustand bis dahin schon um 20 Prozentpunkte gestiegen
+sein. Bekommt `begin_charging_session` den Akkustand-Sensor als `soc_sensor`
+(der Blueprint macht das von selbst), sucht die Integration im Verlauf von
+Home Assistant den letzten Wert vor dem Erkennen und schickt ihn beim
+Ladeende mit. Der Server rechnet Start-SoC und Startzeit damit zurück, wie
+beim MyŠkoda-Abruf im Server: nur, wenn der Wert davor höchstens eine Stunde
+alt ist, und nur so weit, wie in der Lücke physikalisch geladen werden
+konnte (Lademonitor-Server 0.58.0; ein älterer Server ignoriert die Felder).
+
+Mit Wallbox-Zähler geht es genauer: der erste Anstieg des Zählers vor dem
+Erkennen ist der gemessene Ladebeginn, und die bis dahin geladenen kWh zählen
+mit. Beides braucht den Recorder (Standard in Home Assistant).
+
 ### PV-Anlage/Hausakku: Netzanteil und gemessene Kosten
 
 Lädst du zu Hause mit PV-Anlage oder Hausakku, kommt nur ein Teil der

@@ -55,6 +55,8 @@ from .energy_meter import (
     read_counter,
     read_energy_kwh,
 )
+from .history import LOOKBACK as HISTORY_LOOKBACK
+from .history import async_meter_start, async_soc_before
 from .session_store import FailedPushQueue, SessionStore
 
 _LOGGER = logging.getLogger(__name__)
@@ -147,6 +149,10 @@ BEGIN_SESSION_SCHEMA = vol.Schema(
         vol.Optional("energy_sensor"): _optional_entity_id,
         vol.Optional("grid_energy_sensor"): _optional_entity_id,
         vol.Optional("cost_sensor"): _optional_entity_id,
+        # Akkustand-Sensor (0.11.0): die Integration sucht darin den Wert VOR
+        # dem Erkennen, damit der Server den Ladebeginn zurueckrechnen kann
+        # (siehe history.py).
+        vol.Optional("soc_sensor"): _optional_entity_id,
     },
     extra=vol.REMOVE_EXTRA,
 )
@@ -418,17 +424,31 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         energy_sensor = data.get("energy_sensor")
         grid_energy_sensor = data.get("grid_energy_sensor")
         cost_sensor = data.get("cost_sensor")
+        now = dt_util.now()
+        # Das Einstecken faellt erst beim naechsten Cloud-Abruf auf - was
+        # davor war, steht im Verlauf (siehe history.py).
+        before = await async_soc_before(hass, data.get("soc_sensor"), now)
+        meter = await async_meter_start(
+            hass, energy_sensor, before[1] if before else now - HISTORY_LOOKBACK, now
+        )
+        energy_start_kwh = meter.start_kwh if meter else read_energy_kwh(hass, energy_sensor)
         await session_store.async_begin(
             data["vehicle_external_id"],
             data.get("soc_start"),
             data.get("charging_type"),
             data.get("outside_temp_c"),
             energy_sensor=energy_sensor,
-            energy_start_kwh=read_energy_kwh(hass, energy_sensor),
+            energy_start_kwh=energy_start_kwh,
             grid_energy_sensor=grid_energy_sensor,
             grid_energy_start_kwh=read_energy_kwh(hass, grid_energy_sensor),
             cost_sensor=cost_sensor,
             cost_start=read_counter(hass, cost_sensor),
+            # Verlaufszeiten sind UTC - in Ortszeit wie die uebrigen Zeitstempel.
+            start_time=dt_util.as_local(meter.started_at if meter else now).isoformat(),
+            soc_before=before[0] if before else None,
+            soc_before_time=dt_util.as_local(before[1]).isoformat() if before else None,
+            detected_time=now.isoformat(),
+            start_time_measured=meter is not None,
         )
         pending = session_store.get(data["vehicle_external_id"])
         hass.async_create_task(
@@ -517,6 +537,18 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             # .get(): ein vor dieser Version gemerkter, noch offener Vorgang
             # hat den Schluessel nicht (siehe session_store.PendingSession).
             "outside_temp_c": pending.get("outside_temp_c"),
+            # Rueckdatierung (Server 0.58.0, aeltere ignorieren die Felder).
+            # Ohne Wert davor bleibt alles weg - dann gibt es nichts zu rechnen.
+            **(
+                {
+                    "soc_before": pending["soc_before"],
+                    "soc_before_time": pending.get("soc_before_time"),
+                    "detected_time": pending.get("detected_time"),
+                    "start_time_measured": pending.get("start_time_measured", False),
+                }
+                if pending.get("soc_before") is not None
+                else {}
+            ),
             **{
                 key: value
                 for key, value in data.items()
