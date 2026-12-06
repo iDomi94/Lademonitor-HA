@@ -152,7 +152,8 @@ blueprint:
         an die bei Ladeende eine Push-Benachrichtigung geschickt wird - auch
         dann, wenn die Übertragung gescheitert ist. Leer lassen, um keine
         Benachrichtigung zu verschicken (eine gescheiterte Übertragung steht
-        dann trotzdem in den Benachrichtigungen von Home Assistant).
+        dann trotzdem unter Reparaturen bzw. in den Benachrichtigungen von
+        Home Assistant).
       default: ""
       selector:
         entity:
@@ -301,4 +302,5 @@ actions:
                       message: >-
                         Ladevorgang wurde NICHT an Lademonitor übertragen.
                         Details (und ob er automatisch nachgereicht wird)
-                        stehen in den Benachrichtigungen von Home Assistant.
+                        stehen unter Reparaturen bzw. in den
+                        Benachrichtigungen von Home Assistant.

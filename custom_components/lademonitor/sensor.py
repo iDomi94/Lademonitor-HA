@@ -13,14 +13,14 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity import DeviceInfo
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
-from .coordinator import LademonitorCoordinator
+from .coordinator import LademonitorConfigEntry, LademonitorCoordinator
 
 # Alle Sensoren lesen aus dem Coordinator, keine eigenen Abrufe.
 PARALLEL_UPDATES = 0
@@ -190,17 +190,36 @@ SENSOR_DESCRIPTIONS: tuple[LademonitorSensorDescription, ...] = (
 
 
 async def async_setup_entry(
-    hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
+    hass: HomeAssistant,
+    entry: LademonitorConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    stored = hass.data[DOMAIN][entry.entry_id]
-    coordinator: LademonitorCoordinator = stored["coordinator"]
-    vehicles: list[dict[str, Any]] = stored["vehicles"]
+    """Ein Gerät je Fahrzeug. Neue Fahrzeuge im Server kommen beim nächsten
+    Abruf ohne Neuladen dazu, gelöschte verschwinden samt Gerät."""
+    coordinator = entry.runtime_data.coordinator
+    known: set[str] = set()
 
-    async_add_entities(
-        LademonitorSensor(coordinator, vehicle, description)
-        for vehicle in vehicles
-        for description in SENSOR_DESCRIPTIONS
-    )
+    @callback
+    def _sync_vehicles() -> None:
+        current = set(coordinator.data.vehicles)
+        if new := current - known:
+            known.update(new)
+            async_add_entities(
+                LademonitorSensor(coordinator, coordinator.data.vehicles[vehicle_id], description)
+                for vehicle_id in sorted(new)
+                for description in SENSOR_DESCRIPTIONS
+            )
+        known.intersection_update(current)
+        device_registry = dr.async_get(hass)
+        for device in dr.async_entries_for_config_entry(device_registry, entry.entry_id):
+            vehicle_ids = {ident for domain, ident in device.identifiers if domain == DOMAIN}
+            if vehicle_ids and not vehicle_ids & current:
+                device_registry.async_update_device(
+                    device.id, remove_config_entry_id=entry.entry_id
+                )
+
+    _sync_vehicles()
+    entry.async_on_unload(coordinator.async_add_listener(_sync_vehicles))
 
 
 class LademonitorSensor(CoordinatorEntity[LademonitorCoordinator], SensorEntity):
@@ -225,17 +244,21 @@ class LademonitorSensor(CoordinatorEntity[LademonitorCoordinator], SensorEntity)
         )
 
     @property
+    def _stats(self) -> dict[str, Any] | None:
+        return self.coordinator.data.stats.get(self._vehicle_id)
+
+    @property
+    def available(self) -> bool:
+        return super().available and self._stats is not None
+
+    @property
     def native_value(self) -> Any:
-        vehicle_data = self.coordinator.data.get(self._vehicle_id)
-        if not vehicle_data:
-            return None
-        return self.entity_description.value_fn(vehicle_data)
+        stats = self._stats
+        return None if stats is None else self.entity_description.value_fn(stats)
 
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:
-        if self.entity_description.extra_attrs_fn is None:
+        stats = self._stats
+        if self.entity_description.extra_attrs_fn is None or stats is None:
             return None
-        vehicle_data = self.coordinator.data.get(self._vehicle_id)
-        if not vehicle_data:
-            return None
-        return self.entity_description.extra_attrs_fn(vehicle_data)
+        return self.entity_description.extra_attrs_fn(stats)

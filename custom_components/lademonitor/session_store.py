@@ -108,6 +108,10 @@ class SessionStore:
         )
         await self._store.async_save(self._data)
 
+    @property
+    def items(self) -> dict[str, PendingSession]:
+        return dict(self._data)
+
     def get(self, vehicle_external_id: str) -> PendingSession | None:
         return self._data.get(vehicle_external_id)
 

@@ -57,8 +57,23 @@ Automationen, die `lademonitor.*`-Aktionen aufrufen, vorher anpassen.
 
 Pro Fahrzeug (aus `GET /api/vehicles`) ein Device mit: Gesamtkosten,
 Gesamt-kWh, Ø Preis/kWh, Ø Verbrauch kWh/100km, Kosten/100km, gefahrene km
-gesamt, AC-/DC-Anteil, Anzahl Ladevorgänge. Abfrageintervall über die
-Integrations-Optionen einstellbar (Standard 15 Minuten).
+gesamt, AC-/DC-Anteil, Anzahl Ladevorgänge.
+
+**Wie die Daten aktualisiert werden:** die Integration fragt den Server in
+festen Abständen ab (Standard alle 15 Minuten, einstellbar unter
+*Einstellungen → Geräte & Dienste → Lademonitor → Konfigurieren*, Feld
+„Abfrageintervall“, 1-1440 Minuten). Dabei holt sie die Fahrzeugliste und je
+Fahrzeug die Statistik. Ein im Server neu angelegtes Fahrzeug erscheint
+deshalb beim nächsten Abruf als neues Gerät, ein gelöschtes verschwindet
+samt Gerät. Ist der Server nicht erreichbar, werden die Sensoren
+„nicht verfügbar“, bis er wieder antwortet. Das Übertragen von Ladevorgängen
+(siehe unten) ist davon unabhängig und geschieht sofort beim Aufruf.
+
+**Unterstützte Fahrzeuge:** alle, die im Lademonitor-Server angelegt sind.
+Die Integration spricht nur mit dem Server, nicht mit dem Auto. Die Daten
+für das Übertragen der Ladevorgänge kommen aus einer Fahrzeug-Integration
+in Home Assistant (z.B. MySkoda, Škoda Public API, VW, BMW, Renault) oder
+der Wallbox.
 
 Einige Sensoren tragen zusätzlich die Monats-/Anbieter-Aufschlüsselung aus
 `GET /api/stats/summary` als Attribut, statt eigener Sensoren dafür:
@@ -292,12 +307,14 @@ zurück, abrufbar per `response_variable` – für eigene Automationen z.B. so:
 
 ### Wenn die Übertragung scheitert
 
-Ab Version 0.6.1 meldet die Integration jeden gescheiterten Push selbst – ohne
-Einrichtung als **Benachrichtigung in Home Assistant** (Glocke in der
-Seitenleiste). Darin stehen der Fehler (z.B. „Server nicht erreichbar" oder
-die Begründung des Servers wie „Fahrzeug nicht gefunden") und die Werte des
-Ladevorgangs zum Nachtragen. Der nächste erfolgreiche Push desselben
-Fahrzeugs räumt sie wieder weg. Gemeldet werden ein nicht erreichbarer oder
+Die Integration meldet jeden gescheiterten Push selbst, ohne Einrichtung.
+Seit 0.12.0 steht ein Fehler, bei dem du handeln musst, als **Reparaturhinweis**
+unter *Einstellungen → System → Reparaturen*; ein Vorgang, der nur auf den
+Server wartet, als **Benachrichtigung** (Glocke in der Seitenleiste). Darin
+stehen der Fehler (z.B. „Server nicht erreichbar" oder die Begründung des
+Servers wie „Fahrzeug nicht gefunden") und die Werte des Ladevorgangs zum
+Nachtragen. Der nächste erfolgreiche Push desselben Fahrzeugs räumt beides
+wieder weg. Gemeldet werden ein nicht erreichbarer oder
 ablehnender Server, ungültige Werte im Aufruf und ein Ladeende ohne gemerkten
 Ladebeginn.
 
@@ -447,11 +464,42 @@ data:
   outside_temp_c: "{{ session.outside_temp_c }}"
 ```
 
-## Bekannte Einschränkung
+## Anwendungsfälle
 
-Fahrzeuge werden beim Einrichten der Integration einmal geladen. Ein später
-im Server neu angelegtes Fahrzeug erscheint erst nach einem Neuladen der
-Integration (Einstellungen → Geräte & Dienste → Lademonitor → Neu laden).
+- Ladevorgänge ohne Handarbeit erfassen: Blueprint einrichten, jede Ladung
+  landet mit Start/Ende, Akkustand, kWh und Ort im Lademonitor.
+- Kosten im Blick behalten: Gesamtkosten, Preis je kWh und Kosten je 100 km
+  als Sensoren, etwa für das Dashboard oder eine Monatsmeldung.
+- PV-Überschuss auswerten: mit Netzbezugs- und Kostenzähler zeigt der
+  Lademonitor, wie viel Sonnenstrom im Auto gelandet ist.
+
+## Bekannte Einschränkungen
+
+- Die Sensoren zeigen Gesamtwerte über alle Ladevorgänge des Fahrzeugs, keine
+  Zeiträume. Monatswerte stehen in den Attributen (siehe „Sensoren“).
+- Der Server kennt keine Währung, die Kostensensoren tragen fest „€“.
+- Gibt es mehrere Lademonitor-Konten, gehen die Aktionen an das Konto, dem
+  das Fahrzeug gehört; kennt es keins, an das zuletzt eingerichtete.
+- Ladevorgänge erkennt die Integration nicht selbst – dafür braucht es die
+  Automation (Blueprint) mit einer Fahrzeug-Integration.
+
+## Fehlersuche
+
+- **Einrichtung meldet „Server nicht erreichbar“:** die Server-URL so
+  eintragen, wie du sie im Browser öffnest, inklusive `http://` bzw.
+  `https://` und Port. Aus Home Assistant heraus muss die Adresse
+  erreichbar sein (im Docker-Netz nicht `localhost`).
+- **Anmeldung scheitert nach einer Passwortänderung:** Home Assistant zeigt
+  einen Hinweis „Erneut anmelden“; dort das neue Passwort eintragen. Eine
+  neue Server-Adresse trägst du unter *⋮ → Neu konfigurieren* ein.
+- **Push scheitert mit „Fahrzeug nicht gefunden“:** die
+  `vehicle_external_id` in der Automation muss genau der externen ID in den
+  Lademonitor-Einstellungen entsprechen, und das Fahrzeug muss dem
+  angemeldeten Konto gehören.
+- **Sensoren „nicht verfügbar“:** der Server war beim letzten Abruf nicht
+  erreichbar; im Protokoll steht die Ursache.
+- **Für ein Issue:** *⋮ → Diagnose herunterladen*. Zugangsdaten, Adresse,
+  Namen und Positionen sind darin entfernt.
 
 ## Dashboard-Karten
 

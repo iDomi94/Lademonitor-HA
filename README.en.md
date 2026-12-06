@@ -56,8 +56,21 @@ that call `lademonitor.*` actions first.
 
 One device per vehicle (from `GET /api/vehicles`) with: total cost, total
 kWh, average price/kWh, average consumption kWh/100km, cost/100km, total km
-driven, AC/DC share, number of charging sessions. The polling interval is
-configurable via the integration's options (default 15 minutes).
+driven, AC/DC share, number of charging sessions.
+
+**How data is updated:** the integration polls the server at a fixed
+interval (default every 15 minutes, configurable under *Settings → Devices &
+Services → Lademonitor → Configure*, field "Polling interval", 1-1440
+minutes). Each poll fetches the vehicle list and the statistics per vehicle.
+A vehicle newly created in the server therefore shows up as a new device on
+the next poll, and a deleted one disappears along with its device. While the
+server is unreachable, the sensors are "unavailable". Pushing charging
+sessions (see below) is independent of this and happens immediately.
+
+**Supported vehicles:** every vehicle created in the Lademonitor server. The
+integration only talks to the server, not to the car. The data for pushing
+charging sessions comes from a vehicle integration in Home Assistant (e.g.
+MySkoda, Škoda Public API, VW, BMW, Renault) or from the wallbox.
 
 Some sensors also carry the monthly/provider breakdown from
 `GET /api/stats/summary` as an attribute, instead of having their own
@@ -282,11 +295,13 @@ own automations, for example like this:
 
 ### When a push fails
 
-From version 0.6.1 the integration reports every failed push itself – without
-any setup, as a **Home Assistant notification** (bell in the sidebar). It
-contains the error (e.g. "server not reachable", or the server's reason such
-as "vehicle not found") and the session's values so you can enter it by
-hand. The next successful push for the same vehicle dismisses it. Reported
+The integration reports every failed push itself, without any setup. Since
+0.12.0 an error that needs your action shows up as a **repair issue** under
+*Settings → System → Repairs*; a session that is only waiting for the server
+shows up as a **notification** (bell in the sidebar). Both contain the error
+(e.g. "server not reachable", or the server's reason such as "vehicle not
+found") and the session's values so you can enter it by hand. The next
+successful push for the same vehicle removes both. Reported
 are an unreachable or rejecting server, invalid values in the call, and a
 charging end without a remembered start.
 
@@ -433,11 +448,41 @@ data:
   outside_temp_c: "{{ session.outside_temp_c }}"
 ```
 
-## Known limitation
+## Use cases
 
-Vehicles are loaded once when the integration is set up. A vehicle later
-created in the server only appears after reloading the integration
-(Settings → Devices & Services → Lademonitor → Reload).
+- Record charging sessions without manual work: set up the blueprint and
+  every charge lands in Lademonitor with start/end, battery level, kWh and
+  location.
+- Keep an eye on costs: total cost, price per kWh and cost per 100 km as
+  sensors, e.g. for the dashboard or a monthly notification.
+- Evaluate solar surplus: with grid and cost meters, Lademonitor shows how
+  much solar energy went into the car.
+
+## Known limitations
+
+- The sensors show totals over all charging sessions of a vehicle, not
+  periods. Monthly values are in the attributes (see "Sensors").
+- The server has no notion of currency, the cost sensors are fixed to "€".
+- With several Lademonitor accounts, actions go to the account that owns the
+  vehicle; if none knows it, to the one set up last.
+- The integration does not detect charging sessions itself – that takes the
+  automation (blueprint) together with a vehicle integration.
+
+## Troubleshooting
+
+- **Setup says "server not reachable":** enter the server URL as you open it
+  in the browser, including `http://` or `https://` and the port. It must be
+  reachable from Home Assistant (not `localhost` inside a Docker network).
+- **Sign-in fails after a password change:** Home Assistant shows a
+  "Reauthenticate" prompt; enter the new password there. A new server address
+  goes in under *⋮ → Reconfigure*.
+- **Push fails with "vehicle not found":** the `vehicle_external_id` in the
+  automation must match the external ID in the Lademonitor settings exactly,
+  and the vehicle must belong to the signed-in account.
+- **Sensors "unavailable":** the server was unreachable at the last poll; the
+  log shows why.
+- **For an issue report:** *⋮ → Download diagnostics*. Credentials, address,
+  names and positions are removed.
 
 ## Dashboard cards
 
