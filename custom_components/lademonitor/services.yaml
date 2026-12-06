@@ -269,8 +269,6 @@ end_charging_session:
           min: 0
           step: 0.01
           mode: box
-  response:
-    optional: true
 
 push_charging_session:
   name: Ladevorgang übertragen (alle Felder in einem Call)

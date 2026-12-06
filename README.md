@@ -17,17 +17,41 @@ fragt Server-URL + Zugangsdaten einmalig ab, Token wird intern verwaltet und
 bei Bedarf automatisch erneuert) – für Automationen ist kein eigenes
 Auth-Handling nötig.
 
-## Installation (HACS Custom Repository)
+## Installation
 
-Solange die Integration nicht im HACS-Standard-Store gelistet ist:
+<!-- ha-marketplace:exclude-start -->
+[![Lademonitor im Marketplace bzw. in HACS öffnen](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=iDomi94&repository=Lademonitor-HA&category=integration)
 
-1. HACS → Integrationen → Menü (⋮) → *Benutzerdefinierte Repositories*
-2. URL dieses Repos eintragen, Kategorie *Integration*
-3. „Lademonitor" installieren, Home Assistant neu starten
-4. **Einstellungen → Geräte & Dienste → Integration hinzufügen → Lademonitor**
-5. Server-URL, Benutzername und Passwort deines Lademonitor-Accounts eingeben
+Ab Home Assistant 2026.11 ist HACS als **Marketplace** eingebaut. Solange die
+Integration dort noch nicht im Katalog steht, über den Knopf oben oder von
+Hand hinzufügen:
+
+1. **Einstellungen → Marketplace → „Aus Link hinzufügen“** (vor 2026.11:
+   HACS → Menü (⋮) → *Benutzerdefinierte Repositories*)
+2. `iDomi94/Lademonitor-HA` eintragen, Typ *Integration*
+3. „Lademonitor" installieren
+<!-- ha-marketplace:exclude-end -->
+
+[![Lademonitor einrichten](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=lademonitor)
+
+1. **Einstellungen → Geräte & Dienste → Integration hinzufügen → Lademonitor**
+   (oder der Knopf oben)
+2. Server-URL, Benutzername und Passwort deines Lademonitor-Accounts eingeben
    (der Account, dem das Fahrzeug gehört – siehe Hinweis zur
    Pro-Nutzer-Datentrennung in `Lademonitor-Server/CLAUDE.md`)
+
+Voraussetzung ist ein laufender
+[Lademonitor-Server](https://github.com/iDomi94/Lademonitor-Server) (selbst
+gehostet oder lademonitor.cloud).
+
+### Entfernen
+
+1. **Einstellungen → Geräte & Dienste → Lademonitor → ⋮ → Löschen**
+2. Danach im Marketplace (bzw. HACS) „Lademonitor" deinstallieren und Home
+   Assistant neu starten.
+
+Die Daten auf dem Lademonitor-Server bleiben dabei unangetastet. Eigene
+Automationen, die `lademonitor.*`-Aktionen aufrufen, vorher anpassen.
 
 ## Sensoren
 

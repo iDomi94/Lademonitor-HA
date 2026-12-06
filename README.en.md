@@ -17,17 +17,40 @@ dialog asks for the server URL + credentials once, the token is managed
 internally and renewed automatically as needed) – no separate auth
 handling is required for automations.
 
-## Installation (HACS Custom Repository)
+## Installation
 
-As long as the integration is not listed in the standard HACS store:
+<!-- ha-marketplace:exclude-start -->
+[![Open Lademonitor in the Marketplace or HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=iDomi94&repository=Lademonitor-HA&category=integration)
 
-1. HACS → Integrations → Menu (⋮) → *Custom repositories*
-2. Enter this repo's URL, category *Integration*
-3. Install "Lademonitor", restart Home Assistant
-4. **Settings → Devices & Services → Add Integration → Lademonitor**
-5. Enter the server URL, username, and password of your Lademonitor account
+Since Home Assistant 2026.11, HACS is built in as the **Marketplace**. Until
+the integration is in its catalog, add it with the button above or by hand:
+
+1. **Settings → Marketplace → "Add from link"** (before 2026.11:
+   HACS → Menu (⋮) → *Custom repositories*)
+2. Enter `iDomi94/Lademonitor-HA`, type *Integration*
+3. Install "Lademonitor"
+<!-- ha-marketplace:exclude-end -->
+
+[![Set up Lademonitor](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=lademonitor)
+
+1. **Settings → Devices & Services → Add Integration → Lademonitor**
+   (or the button above)
+2. Enter the server URL, username, and password of your Lademonitor account
    (the account that owns the vehicle – see the note on per-user data
    separation in `Lademonitor-Server/CLAUDE.md`)
+
+You need a running
+[Lademonitor-Server](https://github.com/iDomi94/Lademonitor-Server)
+(self-hosted or lademonitor.cloud).
+
+### Removal
+
+1. **Settings → Devices & Services → Lademonitor → ⋮ → Delete**
+2. Then uninstall "Lademonitor" in the Marketplace (or HACS) and restart
+   Home Assistant.
+
+Your data on the Lademonitor server is not touched. Adjust any automations
+that call `lademonitor.*` actions first.
 
 ## Sensors
 

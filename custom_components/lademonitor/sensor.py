@@ -22,6 +22,9 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from .const import DOMAIN
 from .coordinator import LademonitorCoordinator
 
+# Alle Sensoren lesen aus dem Coordinator, keine eigenen Abrufe.
+PARALLEL_UPDATES = 0
+
 
 @dataclass(frozen=True, kw_only=True)
 class LademonitorSensorDescription(SensorEntityDescription):
