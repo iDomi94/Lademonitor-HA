@@ -1,0 +1,47 @@
+{
+  "entity": {
+    "sensor": {
+      "total_cost": {
+        "default": "mdi:cash-multiple"
+      },
+      "total_kwh": {
+        "default": "mdi:lightning-bolt"
+      },
+      "avg_price_per_kwh": {
+        "default": "mdi:cash"
+      },
+      "avg_consumption_kwh_per_100km": {
+        "default": "mdi:gauge"
+      },
+      "price_per_100km": {
+        "default": "mdi:cash-fast"
+      },
+      "total_km_driven": {
+        "default": "mdi:map-marker-distance"
+      },
+      "ac_share_pct": {
+        "default": "mdi:ev-plug-type2"
+      },
+      "dc_share_pct": {
+        "default": "mdi:ev-plug-ccs2"
+      },
+      "total_sessions": {
+        "default": "mdi:ev-station"
+      }
+    }
+  },
+  "services": {
+    "push_charging_session": {
+      "service": "mdi:upload"
+    },
+    "begin_charging_session": {
+      "service": "mdi:power-plug"
+    },
+    "update_charging_session": {
+      "service": "mdi:battery-charging"
+    },
+    "end_charging_session": {
+      "service": "mdi:power-plug-off"
+    }
+  }
+}

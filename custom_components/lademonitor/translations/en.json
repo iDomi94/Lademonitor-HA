@@ -6,25 +6,49 @@
         "description": "Enter the credentials of your Lademonitor server (same login as the web UI).",
         "data": {
           "base_url": "Server URL",
-          "username": "Username",
+          "username": "Username or email",
           "password": "Password"
+        },
+        "data_description": {
+          "base_url": "Address of your Lademonitor server as you open it in the browser, e.g. {example_url} or {cloud_url}.",
+          "username": "Use the account that owns the vehicles - the integration only sees its data.",
+          "password": "Stored in Home Assistant so the integration can sign in again on its own."
         }
       },
       "reauth_confirm": {
-        "title": "Lademonitor - reauthenticate",
-        "description": "The stored token became invalid (e.g. after a logout on the server). Please re-enter your password.",
+        "title": "Lademonitor - sign in again",
+        "description": "Signing in as {username} no longer works (e.g. after a password change on the server). Please enter the password again.",
         "data": {
           "password": "Password"
+        },
+        "data_description": {
+          "password": "Current password of the Lademonitor account."
+        }
+      },
+      "reconfigure": {
+        "title": "Change Lademonitor connection",
+        "description": "Change the server address or the account, e.g. after moving the server.",
+        "data": {
+          "base_url": "Server URL",
+          "username": "Username or email",
+          "password": "Password"
+        },
+        "data_description": {
+          "base_url": "New address of your Lademonitor server.",
+          "username": "Account that owns the vehicles.",
+          "password": "Password of this account."
         }
       }
     },
     "error": {
       "invalid_auth": "Invalid username or password",
-      "cannot_connect": "Could not reach the server - check the server URL"
+      "cannot_connect": "Could not reach the server - check the server URL",
+      "unknown": "Unexpected error, see the log"
     },
     "abort": {
       "already_configured": "This account is already configured",
-      "reauth_successful": "Re-authentication successful"
+      "reauth_successful": "Re-authentication successful",
+      "reconfigure_successful": "Connection updated"
     }
   },
   "options": {
@@ -33,21 +57,68 @@
         "title": "Lademonitor options",
         "data": {
           "scan_interval_minutes": "Polling interval (minutes)"
+        },
+        "data_description": {
+          "scan_interval_minutes": "How often statistics and the vehicle list are fetched from the server. Pushing charging sessions is not affected."
         }
       }
     }
   },
   "entity": {
     "sensor": {
-      "total_cost": { "name": "Total cost" },
-      "total_kwh": { "name": "Total energy charged" },
-      "avg_price_per_kwh": { "name": "Average price per kWh" },
-      "avg_consumption_kwh_per_100km": { "name": "Average consumption" },
-      "price_per_100km": { "name": "Cost per 100 km" },
-      "total_km_driven": { "name": "Total distance driven" },
-      "ac_share_pct": { "name": "AC share" },
-      "dc_share_pct": { "name": "DC share" },
-      "total_sessions": { "name": "Charging sessions" }
+      "total_cost": {
+        "name": "Total cost"
+      },
+      "total_kwh": {
+        "name": "Total energy charged"
+      },
+      "avg_price_per_kwh": {
+        "name": "Average price per kWh"
+      },
+      "avg_consumption_kwh_per_100km": {
+        "name": "Average consumption"
+      },
+      "price_per_100km": {
+        "name": "Cost per 100 km"
+      },
+      "total_km_driven": {
+        "name": "Total distance driven"
+      },
+      "ac_share_pct": {
+        "name": "AC share"
+      },
+      "dc_share_pct": {
+        "name": "DC share"
+      },
+      "total_sessions": {
+        "name": "Charging sessions"
+      }
+    }
+  },
+  "exceptions": {
+    "auth_failed": {
+      "message": "Signing in to the Lademonitor server failed: {error}"
+    },
+    "update_failed": {
+      "message": "Could not fetch data from the Lademonitor server: {error}"
+    },
+    "invalid_input": {
+      "message": "Invalid input: {error}"
+    },
+    "not_loaded": {
+      "message": "The Lademonitor integration is not set up or not loaded."
+    },
+    "push_failed": {
+      "message": "Charging session not transferred. {error}"
+    },
+    "no_pending_session": {
+      "message": "No open charging session stored for {vehicle} - was lademonitor.begin_charging_session called when plugging in?"
+    }
+  },
+  "issues": {
+    "push_failed": {
+      "title": "Charging session for {vehicle} not transferred",
+      "description": "The Lademonitor server did not accept a charging session for vehicle {vehicle} and it will not be retried automatically.\n\n**Error:** {error}\n\nFix the cause (e.g. the vehicle ID in your automation) and enter the session manually in Lademonitor if needed:\n\n{values}\n\nThis issue disappears with the next successful transfer for this vehicle."
     }
   }
 }

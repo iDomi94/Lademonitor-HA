@@ -20,3 +20,6 @@ SERVICE_UPDATE_CHARGING_SESSION = "update_charging_session"
 # Wird bei jedem gescheiterten Push gefeuert (Daten: service,
 # vehicle_external_id, error, session) - fuer eigene Benachrichtigungen.
 EVENT_PUSH_FAILED = "lademonitor_push_failed"
+
+# Wiederholung gescheiterter Pushes, siehe services.py
+RETRY_INTERVAL_MINUTES = 5

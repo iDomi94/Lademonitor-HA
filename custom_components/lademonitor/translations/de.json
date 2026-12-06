@@ -6,25 +6,49 @@
         "description": "Zugangsdaten deines Lademonitor-Servers (gleiches Login wie im Web-UI).",
         "data": {
           "base_url": "Server-URL",
-          "username": "Benutzername",
+          "username": "Benutzername oder E-Mail",
           "password": "Passwort"
+        },
+        "data_description": {
+          "base_url": "Adresse deines Lademonitor-Servers, wie du sie im Browser öffnest, z. B. {example_url} oder {cloud_url}.",
+          "username": "Das Konto, dem die Fahrzeuge gehören - die Integration sieht nur dessen Daten.",
+          "password": "Wird in Home Assistant gespeichert, damit sich die Integration selbst neu anmelden kann."
         }
       },
       "reauth_confirm": {
         "title": "Lademonitor - erneut anmelden",
-        "description": "Das gespeicherte Token wurde ungültig (z.B. durch Logout auf dem Server). Bitte Passwort erneut eingeben.",
+        "description": "Die Anmeldung als {username} funktioniert nicht mehr (z. B. nach einer Passwortänderung auf dem Server). Bitte Passwort erneut eingeben.",
         "data": {
           "password": "Passwort"
+        },
+        "data_description": {
+          "password": "Aktuelles Passwort des Lademonitor-Kontos."
+        }
+      },
+      "reconfigure": {
+        "title": "Lademonitor-Verbindung ändern",
+        "description": "Server-Adresse oder Konto ändern, z. B. nach einem Umzug des Servers.",
+        "data": {
+          "base_url": "Server-URL",
+          "username": "Benutzername oder E-Mail",
+          "password": "Passwort"
+        },
+        "data_description": {
+          "base_url": "Neue Adresse deines Lademonitor-Servers.",
+          "username": "Das Konto, dem die Fahrzeuge gehören.",
+          "password": "Passwort dieses Kontos."
         }
       }
     },
     "error": {
       "invalid_auth": "Nutzername oder Passwort falsch",
-      "cannot_connect": "Server nicht erreichbar - Server-URL prüfen"
+      "cannot_connect": "Server nicht erreichbar - Server-URL prüfen",
+      "unknown": "Unerwarteter Fehler, siehe Protokoll"
     },
     "abort": {
       "already_configured": "Dieser Account ist bereits eingerichtet",
-      "reauth_successful": "Erneute Anmeldung erfolgreich"
+      "reauth_successful": "Erneute Anmeldung erfolgreich",
+      "reconfigure_successful": "Verbindung geändert"
     }
   },
   "options": {
@@ -33,21 +57,68 @@
         "title": "Lademonitor-Optionen",
         "data": {
           "scan_interval_minutes": "Abfrageintervall (Minuten)"
+        },
+        "data_description": {
+          "scan_interval_minutes": "Wie oft Statistik und Fahrzeugliste vom Server geholt werden. Das Übertragen von Ladevorgängen ist davon unabhängig."
         }
       }
     }
   },
   "entity": {
     "sensor": {
-      "total_cost": { "name": "Gesamtkosten" },
-      "total_kwh": { "name": "Gesamt geladene Energie" },
-      "avg_price_per_kwh": { "name": "Ø Preis pro kWh" },
-      "avg_consumption_kwh_per_100km": { "name": "Ø Verbrauch" },
-      "price_per_100km": { "name": "Kosten pro 100 km" },
-      "total_km_driven": { "name": "Gefahrene Strecke gesamt" },
-      "ac_share_pct": { "name": "AC-Anteil" },
-      "dc_share_pct": { "name": "DC-Anteil" },
-      "total_sessions": { "name": "Ladevorgänge" }
+      "total_cost": {
+        "name": "Gesamtkosten"
+      },
+      "total_kwh": {
+        "name": "Gesamt geladene Energie"
+      },
+      "avg_price_per_kwh": {
+        "name": "Ø Preis pro kWh"
+      },
+      "avg_consumption_kwh_per_100km": {
+        "name": "Ø Verbrauch"
+      },
+      "price_per_100km": {
+        "name": "Kosten pro 100 km"
+      },
+      "total_km_driven": {
+        "name": "Gefahrene Strecke gesamt"
+      },
+      "ac_share_pct": {
+        "name": "AC-Anteil"
+      },
+      "dc_share_pct": {
+        "name": "DC-Anteil"
+      },
+      "total_sessions": {
+        "name": "Ladevorgänge"
+      }
+    }
+  },
+  "exceptions": {
+    "auth_failed": {
+      "message": "Anmeldung am Lademonitor-Server fehlgeschlagen: {error}"
+    },
+    "update_failed": {
+      "message": "Daten vom Lademonitor-Server nicht abrufbar: {error}"
+    },
+    "invalid_input": {
+      "message": "Ungültige Angabe: {error}"
+    },
+    "not_loaded": {
+      "message": "Die Lademonitor-Integration ist nicht eingerichtet oder nicht geladen."
+    },
+    "push_failed": {
+      "message": "Ladevorgang nicht übertragen. {error}"
+    },
+    "no_pending_session": {
+      "message": "Kein offener Ladevorgang für {vehicle} gemerkt - wurde lademonitor.begin_charging_session beim Einstecken aufgerufen?"
+    }
+  },
+  "issues": {
+    "push_failed": {
+      "title": "Ladevorgang für {vehicle} nicht übertragen",
+      "description": "Der Lademonitor-Server hat einen Ladevorgang für das Fahrzeug {vehicle} nicht angenommen, er wird nicht automatisch erneut gesendet.\n\n**Fehler:** {error}\n\nDie Ursache beheben (z. B. die Fahrzeug-ID in der Automation) und den Vorgang bei Bedarf von Hand im Lademonitor nachtragen:\n\n{values}\n\nDieser Hinweis verschwindet mit der nächsten erfolgreichen Übertragung für dieses Fahrzeug."
     }
   }
 }

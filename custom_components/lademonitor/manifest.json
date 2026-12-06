@@ -4,14 +4,22 @@
   "after_dependencies": [
     "recorder"
   ],
+  "categories": [
+    "energy.ev_charging",
+    "vehicles_transport.cars_evs"
+  ],
   "codeowners": [
     "@iDomi94"
   ],
   "config_flow": true,
+  "connectivity": [
+    "cloud",
+    "network"
+  ],
   "documentation": "https://github.com/iDomi94/Lademonitor-HA",
   "integration_type": "hub",
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/iDomi94/Lademonitor-HA/issues",
   "requirements": [],
-  "version": "0.11.0"
+  "version": "0.12.0"
 }

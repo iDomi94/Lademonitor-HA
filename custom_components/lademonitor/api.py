@@ -27,13 +27,14 @@ class LademonitorConnectionError(Exception):
 
 
 async def _error_detail(resp: aiohttp.ClientResponse) -> str:
+    reason = getattr(resp, "reason", None) or ""
     try:
         body = await resp.json(content_type=None)
     except (aiohttp.ClientError, ValueError):
-        return resp.reason or ""
+        return reason
     if isinstance(body, dict) and body.get("detail"):
         return str(body["detail"])
-    return resp.reason or ""
+    return reason
 
 
 class LademonitorApiError(LademonitorConnectionError):
