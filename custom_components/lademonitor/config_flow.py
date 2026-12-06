@@ -39,6 +39,13 @@ _LOGGER = logging.getLogger(__name__)
 _URL = TextSelector(TextSelectorConfig(type=TextSelectorType.URL))
 _PASSWORD = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 
+# hassfest erlaubt keine URLs in den Uebersetzungen - die Beispiele kommen
+# deshalb als Platzhalter.
+_URL_EXAMPLES = {
+    "example_url": "http://192.168.1.10:8111",
+    "cloud_url": "https://lademonitor.cloud",
+}
+
 
 def _account_schema(defaults: Mapping[str, Any] | None = None) -> vol.Schema:
     defaults = defaults or {}
@@ -99,7 +106,10 @@ class LademonitorConfigFlow(ConfigFlow, domain=DOMAIN):
                     },
                 )
         return self.async_show_form(
-            step_id="user", data_schema=_account_schema(user_input), errors=errors
+            step_id="user",
+            data_schema=_account_schema(user_input),
+            description_placeholders=_URL_EXAMPLES,
+            errors=errors,
         )
 
     async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:
