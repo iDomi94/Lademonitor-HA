@@ -92,6 +92,20 @@ blueprint:
         entity:
           domain: sensor
           device_class: energy
+    power_entity:
+      name: Ladeleistung
+      description: >-
+        Optional. Ladeleistung in W oder kW - am genauesten der
+        Leistungssensor der Wallbox, bei DC die Ladeleistung des Fahrzeugs.
+        Beim Ladeende liest die Integration den Verlauf dieses Sensors und
+        des Akkustands und schickt ihn als Ladekurve mit. Ohne diesen Sensor
+        besteht die Kurve nur aus dem Akkustand. Braucht Lademonitor-Server
+        0.60.0 oder neuer und den Recorder.
+      default: ""
+      selector:
+        entity:
+          domain: sensor
+          device_class: power
     grid_energy_entity:
       name: Netzbezug-Zähler des Autos (PV/Hausakku)
       description: >-
@@ -171,6 +185,7 @@ variables:
   charging_type_entity: !input charging_type_entity
   outside_temp_entity: !input outside_temp_entity
   energy_entity: !input energy_entity
+  power_entity: !input power_entity
   grid_energy_entity: !input grid_energy_entity
   cost_entity: !input cost_entity
   odometer_entity: !input odometer_entity
@@ -230,6 +245,10 @@ actions:
               {%- endif -%}
               {%- if energy_entity -%}
                 {%- set ns.data = dict(ns.data, energy_sensor=energy_entity) -%}
+              {%- endif -%}
+              {%- if power_entity -%}
+                {#- Ladekurve aus dem Verlauf (Integration 0.13.0) -#}
+                {%- set ns.data = dict(ns.data, power_sensor=power_entity) -%}
               {%- endif -%}
               {%- if grid_energy_entity -%}
                 {%- set ns.data = dict(ns.data, grid_energy_sensor=grid_energy_entity) -%}

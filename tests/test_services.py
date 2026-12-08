@@ -302,3 +302,37 @@ async def test_optional_sensors_never_break_the_push(
     )
     assert payload["energy_kwh"] == 12.5
     assert "price_total" not in payload and "grid_energy_kwh" not in payload
+
+
+async def test_end_sends_charge_curve_but_not_in_response(
+    hass: HomeAssistant, client: AsyncMock, entry: MockConfigEntry
+) -> None:
+    from unittest.mock import patch
+
+    from custom_components.lademonitor import services
+
+    await setup_entry(hass, entry)
+    await _call(
+        hass,
+        "begin_charging_session",
+        {"vehicle_external_id": "enyaq", "soc_start": 20, "power_sensor": "sensor.power",
+         "soc_sensor": "sensor.soc"},
+    )
+    curve = [
+        {"t": "2026-12-01T10:00:00+00:00", "power_kw": 11.0, "soc": 20},
+        {"t": "2026-12-01T11:00:00+00:00", "power_kw": 11.0, "soc": 35},
+    ]
+    calls = []
+
+    async def _fake_curve(hass, power, soc, start, end):
+        calls.append((power, soc))
+        return curve
+
+    with patch.object(services, "async_charge_curve", _fake_curve):
+        payload = await _call(
+            hass, "end_charging_session", {"vehicle_external_id": "enyaq", "soc_end": 80}, response=True
+        )
+    assert calls == [("sensor.power", "sensor.soc")]
+    assert "curve" not in payload
+    sent = client.async_push_charging_session.call_args.args[0]
+    assert sent["curve"] == curve

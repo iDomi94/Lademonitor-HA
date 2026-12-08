@@ -203,6 +203,22 @@ Mit Wallbox-Zähler geht es genauer: der erste Anstieg des Zählers vor dem
 Erkennen ist der gemessene Ladebeginn, und die bis dahin geladenen kWh zählen
 mit. Beides braucht den Recorder (Standard in Home Assistant).
 
+### Ladekurve (ab 0.13.0)
+
+Beim Ladeende liest die Integration den Verlauf von Ladeleistung und
+Akkustand zwischen Ladebeginn und -ende aus dem Recorder und schickt ihn als
+Ladekurve mit – einmal, gebündelt im Push, nicht während des Ladens. Der
+Lademonitor zeigt daraus je Ladevorgang ein Diagramm und im Dashboard die
+mittlere Leistung je 5 % Akkustand (Lademonitor-Server 0.60.0; ein älterer
+Server ignoriert das Feld).
+
+Im Blueprint dafür den Sensor **Ladeleistung** auswählen (W oder kW). Am
+genauesten ist der Leistungssensor der Wallbox, bei DC die Ladeleistung des
+Fahrzeugs – die kommt aus der Hersteller-Cloud und hat oft nur alle paar
+Minuten einen neuen Wert. Ohne Leistungssensor besteht die Kurve nur aus dem
+Akkustand. Mehr als 600 Punkte werden auf gleich lange Zeitfenster gemittelt
+(rund 30 KB je Ladevorgang).
+
 ### PV-Anlage/Hausakku: Netzanteil und gemessene Kosten
 
 Lädst du zu Hause mit PV-Anlage oder Hausakku, kommt nur ein Teil der

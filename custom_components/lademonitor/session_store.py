@@ -54,6 +54,11 @@ class PendingSession(TypedDict):
     soc_before_time: NotRequired[str | None]
     detected_time: NotRequired[str | None]
     start_time_measured: NotRequired[bool]
+    # Ladekurve (0.13.0, siehe history.async_charge_curve): Sensoren fuer
+    # Ladeleistung und Akkustand, aus deren Verlauf beim Ladeende die Kurve
+    # gelesen wird. NotRequired wie oben.
+    power_sensor: NotRequired[str | None]
+    soc_sensor: NotRequired[str | None]
 
 
 class SessionStore:
@@ -86,6 +91,8 @@ class SessionStore:
         soc_before_time: str | None = None,
         detected_time: str | None = None,
         start_time_measured: bool = False,
+        power_sensor: str | None = None,
+        soc_sensor: str | None = None,
     ) -> None:
         # Ueberschreibt einen evtl. noch offenen, nie beendeten Vorgang
         # desselben Fahrzeugs (z.B. nach einer verpassten Ladeende-Meldung) -
@@ -105,6 +112,8 @@ class SessionStore:
             soc_before_time=soc_before_time,
             detected_time=detected_time,
             start_time_measured=start_time_measured,
+            power_sensor=power_sensor,
+            soc_sensor=soc_sensor,
         )
         await self._store.async_save(self._data)
 
