@@ -98,6 +98,21 @@ begin_charging_session:
           domain: sensor
           device_class: battery
 
+    power_sensor:
+      name: Ladeleistung
+      description: >-
+        Optional. Ladeleistung in W oder kW, z.B. der Leistungssensor der
+        Wallbox oder die Ladeleistung des Fahrzeugs. Beim Ladeende liest die
+        Integration daraus und aus dem Akkustand-Sensor den Verlauf und
+        schickt ihn als Ladekurve mit (Lademonitor-Server 0.60.0 oder neuer;
+        braucht den Recorder). Ohne diesen Sensor besteht die Kurve nur aus
+        dem Akkustand.
+      example: sensor.wallbox_power
+      selector:
+        entity:
+          domain: sensor
+          device_class: power
+
     grid_energy_sensor:
       name: Netzbezug-Zähler des Autos
       description: >-
@@ -248,6 +263,24 @@ end_charging_session:
       selector:
         entity:
           domain: sensor
+    power_sensor:
+      name: Ladeleistung
+      description: >-
+        Nur nötig, wenn er nicht schon bei "Ladevorgang beginnen" übergeben
+        wurde. Daraus entsteht die Ladekurve.
+      selector:
+        entity:
+          domain: sensor
+          device_class: power
+    soc_sensor:
+      name: Akkustand-Sensor
+      description: >-
+        Nur nötig, wenn er nicht schon bei "Ladevorgang beginnen" übergeben
+        wurde. Akkustand-Achse der Ladekurve.
+      selector:
+        entity:
+          domain: sensor
+          device_class: battery
     grid_energy_kwh:
       name: Davon aus dem Netz (kWh)
       description: >-

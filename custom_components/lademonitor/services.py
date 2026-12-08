@@ -52,7 +52,7 @@ from .energy_meter import (
     read_energy_kwh,
 )
 from .history import LOOKBACK as HISTORY_LOOKBACK
-from .history import async_meter_start, async_soc_before
+from .history import async_charge_curve, async_meter_start, async_soc_before
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -142,6 +142,9 @@ BEGIN_SESSION_SCHEMA = vol.Schema(
         # dem Erkennen, damit der Server den Ladebeginn zurueckrechnen kann
         # (siehe history.py).
         vol.Optional("soc_sensor"): _optional_entity_id,
+        # Ladeleistung (0.13.0): aus ihrem Verlauf und dem des Akkustands
+        # entsteht beim Ladeende die Ladekurve (history.async_charge_curve).
+        vol.Optional("power_sensor"): _optional_entity_id,
     },
     extra=vol.REMOVE_EXTRA,
 )
@@ -168,6 +171,8 @@ END_SESSION_SCHEMA = vol.Schema(
         vol.Optional("energy_sensor"): _optional_entity_id,
         vol.Optional("grid_energy_sensor"): _optional_entity_id,
         vol.Optional("cost_sensor"): _optional_entity_id,
+        vol.Optional("power_sensor"): _optional_entity_id,
+        vol.Optional("soc_sensor"): _optional_entity_id,
         # Feste Werte statt Zaehler - haben Vorrang vor den Sensoren.
         vol.Optional("grid_energy_kwh"): _optional_non_negative,
         vol.Optional("price_total"): _optional_non_negative,
@@ -191,6 +196,8 @@ _END_ONLY_FIELDS = (
     "energy_sensor",
     "grid_energy_sensor",
     "cost_sensor",
+    "power_sensor",
+    "soc_sensor",
 )
 
 NOTIFICATION_TITLE = "Lademonitor: Ladevorgang wird erneut gesendet"
@@ -489,6 +496,8 @@ async def _async_begin_charging_session(call: ServiceCall) -> None:
         soc_before_time=dt_util.as_local(before[1]).isoformat() if before else None,
         detected_time=now.isoformat(),
         start_time_measured=meter is not None,
+        power_sensor=data.get("power_sensor"),
+        soc_sensor=data.get("soc_sensor"),
     )
     pending = runtime.session_store.get(data["vehicle_external_id"])
     entry.async_create_background_task(
@@ -625,6 +634,20 @@ async def _async_end_charging_session(call: ServiceCall) -> ServiceResponse:
         cost = measured_cost(pending.get("cost_start"), read_counter(hass, cost_sensor))
         if cost is not None:
             payload["price_total"] = cost
+    # Ladekurve aus dem Verlauf (Server 0.60.0, aeltere ignorieren das Feld):
+    # einmal am Ende statt waehrend des Ladens - in der Warteschlange liegt sie
+    # mit der uebrigen Payload. Ohne Verlauf fehlt nur die Kurve.
+    power_sensor = data.get("power_sensor") or pending.get("power_sensor")
+    soc_sensor = data.get("soc_sensor") or pending.get("soc_sensor")
+    if power_sensor or soc_sensor:
+        start = dt_util.parse_datetime(pending["start_time"])
+        end = dt_util.parse_datetime(payload["end_time"])
+        if start is not None and end is not None and end > start:
+            curve = await async_charge_curve(
+                hass, power_sensor, soc_sensor, dt_util.as_utc(start), dt_util.as_utc(end)
+            )
+            if curve:
+                payload["curve"] = curve
     # Scheitert der Push voruebergehend, liegt die fertige Payload in der
     # Warteschlange und der gemerkte Vorgang wird trotzdem geraeumt - sonst
     # ueberschriebe ihn das naechste Einstecken. Bei einem endgueltigen Fehler
@@ -637,7 +660,9 @@ async def _async_end_charging_session(call: ServiceCall) -> ServiceResponse:
             await runtime.session_store.async_clear(vehicle_external_id)
         raise
     await runtime.session_store.async_clear(vehicle_external_id)
-    return payload
+    # Die Kurve bleibt aus der Antwort: die Automation braucht sie nicht, und
+    # sie wuerde die Antwortvariable um einige Hundert Punkte aufblaehen.
+    return {key: value for key, value in payload.items() if key != "curve"}
 
 
 @callback

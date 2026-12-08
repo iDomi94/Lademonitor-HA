@@ -192,6 +192,22 @@ With a wallbox meter it is more precise: the meter's first rise before
 detection is the measured charging start, and the kWh charged until then are
 counted. Both need the recorder (default in Home Assistant).
 
+### Charging curve (since 0.13.0)
+
+When charging ends, the integration reads the history of charging power and
+battery level between start and end from the recorder and sends it along as a
+charging curve – once, bundled in the push, not while charging. Lademonitor
+shows a chart per charging session and, on the dashboard, the average power
+per 5 % battery level (Lademonitor server 0.60.0; older servers ignore the
+field).
+
+Pick the **Charging power** sensor in the blueprint (W or kW). The wallbox's
+power sensor is the most precise; for DC, use the vehicle's charging power –
+it comes from the manufacturer cloud and often updates only every few
+minutes. Without a power sensor the curve consists of the battery level only.
+More than 600 points are averaged into equal time windows (about 30 KB per
+session).
+
 ### Solar/home battery: grid share and measured cost
 
 If you charge at home with solar panels or a home battery, only part of a

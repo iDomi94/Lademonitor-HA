@@ -25,6 +25,7 @@ from datetime import datetime, timedelta
 from functools import partial
 
 from homeassistant.core import HomeAssistant, State
+from homeassistant.util import dt as dt_util
 
 from .energy_meter import state_to_kwh
 
@@ -157,3 +158,125 @@ async def async_meter_start(
     if values[0][0] - start_kwh < MIN_METER_RISE_KWH or started_at >= now:
         return None
     return MeterStart(start_kwh=start_kwh, started_at=started_at)
+
+
+# --------------------------------------------------------------------------
+# Ladekurve (0.13.0): Leistung und Akkustand zwischen Ladebeginn und -ende
+# --------------------------------------------------------------------------
+
+# So viele Punkte gehen höchstens an den Server (der nimmt bis zu 720). Bei
+# einem Wallbox-Sensor, der alle paar Sekunden meldet, wird auf gleich lange
+# Zeitfenster gemittelt - etwa 30 KB je Ladevorgang.
+MAX_CURVE_POINTS = 600
+
+_POWER_FACTORS = {"w": 0.001, "kw": 1.0, "mw": 1000.0}
+# Mehr leistet keine heutige Ladesäule; darüber ist es ein Einheitenfehler.
+MAX_POWER_KW = 500.0
+
+
+def _power_kw(state: State) -> float | None:
+    try:
+        value = float(state.state)
+    except (TypeError, ValueError):
+        return None
+    unit = str(state.attributes.get("unit_of_measurement") or "").strip().lower()
+    factor = _POWER_FACTORS.get(unit, 1.0 if not unit else None)
+    if factor is None:
+        return None
+    kw = value * factor
+    return round(kw, 2) if 0 <= kw <= MAX_POWER_KW else None
+
+
+def _downsample(points: list[dict], limit: int = MAX_CURVE_POINTS) -> list[dict]:
+    """Mittelt auf höchstens `limit` gleich lange Zeitfenster; erster und
+    letzter Punkt bleiben."""
+    if len(points) <= limit:
+        return points
+    start = points[0]["_t"]
+    span = max(1.0, points[-1]["_t"] - start)
+    width = span / (limit - 2)
+    buckets: dict[int, list[dict]] = {}
+    for point in points[1:-1]:
+        buckets.setdefault(int((point["_t"] - start) / width), []).append(point)
+    result = [points[0]]
+    for key in sorted(buckets):
+        group = buckets[key]
+        kws = [p["power_kw"] for p in group if p["power_kw"] is not None]
+        socs = [p["soc"] for p in group if p["soc"] is not None]
+        result.append(
+            {
+                "_t": sum(p["_t"] for p in group) / len(group),
+                "power_kw": round(sum(kws) / len(kws), 2) if kws else None,
+                "soc": round(sum(socs) / len(socs), 1) if socs else None,
+            }
+        )
+    result.append(points[-1])
+    return result
+
+
+async def async_charge_curve(
+    hass: HomeAssistant,
+    power_entity: str | None,
+    soc_entity: str | None,
+    start: datetime,
+    end: datetime,
+) -> list[dict] | None:
+    """Ladekurve aus dem Verlauf: ein Punkt je Änderung eines der beiden
+    Sensoren, der jeweils andere mit seinem letzten Wert.
+
+    Der Verlauf speichert nur Änderungen. Damit eine konstante Leistung (AC,
+    11 kW über Stunden) nicht als schräge Linie zum nächsten Wert erscheint,
+    bekommt jede Leistungsänderung einen Punkt eine Sekunde davor mit dem alten
+    Wert - die Kurve bleibt eine Treppe. Ohne Leistungssensor ist es nur der
+    Akkustand (für den Server trotzdem nützlich: Dauer je Prozentpunkt).
+
+    Bestmöglich wie der Rest dieses Moduls: ohne Recorder oder bei einem
+    Fehler None, und der Push läuft ohne Kurve.
+    """
+    if not power_entity and not soc_entity:
+        return None
+    events: list[tuple[datetime, str, float | None]] = []
+    if power_entity:
+        for state in await _async_states(
+            hass, power_entity, start, end, descending=False, attributes=True
+        ):
+            events.append((max(state.last_changed, start), "kw", _power_kw(state)))
+    if soc_entity:
+        for state in await _async_states(
+            hass, soc_entity, start, end, descending=False, attributes=False
+        ):
+            value = _soc(state)
+            events.append((max(state.last_changed, start), "soc", value))
+    if not events:
+        return None
+    events.sort(key=lambda e: e[0])
+
+    points: list[dict] = []
+    current = {"kw": None, "soc": None}
+    for at, kind, value in events:
+        if kind == "kw" and current["kw"] is not None and value != current["kw"] and points:
+            before = at - timedelta(seconds=1)
+            if before.timestamp() > points[-1]["_t"]:
+                points.append(
+                    {"_t": before.timestamp(), "power_kw": current["kw"], "soc": current["soc"]}
+                )
+        current[kind] = value
+        point = {"_t": at.timestamp(), "power_kw": current["kw"], "soc": current["soc"]}
+        if points and points[-1]["_t"] == point["_t"]:
+            points[-1] = point
+        else:
+            points.append(point)
+    # Endpunkt mit den letzten Werten, damit die Kurve bis zum Ladeende reicht.
+    if points and end.timestamp() > points[-1]["_t"]:
+        points.append({"_t": end.timestamp(), "power_kw": current["kw"], "soc": current["soc"]})
+    points = [p for p in points if p["power_kw"] is not None or p["soc"] is not None]
+    if len(points) < 2:
+        return None
+    return [
+        {
+            "t": dt_util.utc_from_timestamp(p["_t"]).isoformat(),
+            "power_kw": p["power_kw"],
+            "soc": p["soc"],
+        }
+        for p in _downsample(points)
+    ]
