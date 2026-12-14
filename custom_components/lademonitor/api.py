@@ -88,8 +88,10 @@ class LademonitorApiClient:
                     raise LademonitorAuthError("Nutzername oder Passwort falsch")
                 resp.raise_for_status()
                 data = await resp.json()
-        except aiohttp.ClientError as err:
-            raise LademonitorConnectionError(str(err)) from err
+        except (aiohttp.ClientError, TimeoutError) as err:
+            # Ein Timeout ist kein ClientError, aber genauso voruebergehend -
+            # sonst landet ein Push nicht in der Warteschlange.
+            raise LademonitorConnectionError(str(err) or "Zeitüberschreitung") from err
 
         self.token = data["token"]
         return self.token
@@ -118,8 +120,10 @@ class LademonitorApiClient:
                 if resp.status == 204:
                     return None
                 return await resp.json()
-        except aiohttp.ClientError as err:
-            raise LademonitorConnectionError(str(err)) from err
+        except (aiohttp.ClientError, TimeoutError) as err:
+            # Ein Timeout ist kein ClientError, aber genauso voruebergehend -
+            # sonst landet ein Push nicht in der Warteschlange.
+            raise LademonitorConnectionError(str(err) or "Zeitüberschreitung") from err
 
     async def async_get_vehicles(self) -> list[dict[str, Any]]:
         return await self._request("GET", "/api/vehicles")
