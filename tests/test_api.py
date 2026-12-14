@@ -92,3 +92,16 @@ def test_is_temporary() -> None:
     assert is_temporary(LademonitorApiError("x"))
     assert not is_temporary(LademonitorApiError("x", 404))
     assert not is_temporary(ValueError())
+
+
+async def test_login_timeout(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    aioclient_mock.post(f"{URL}/api/auth/login", exc=TimeoutError())
+    with pytest.raises(LademonitorConnectionError, match="Zeitüberschreitung"):
+        await _client(hass).async_login()
+
+
+async def test_request_timeout(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """Ein Timeout ist voruebergehend, der Push muss in die Warteschlange."""
+    aioclient_mock.get(f"{URL}/api/vehicles", exc=TimeoutError())
+    with pytest.raises(LademonitorConnectionError):
+        await _client(hass, token="t").async_get_vehicles()
