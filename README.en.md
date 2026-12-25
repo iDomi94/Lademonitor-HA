@@ -6,8 +6,9 @@
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)](LICENSE)
 
-HACS integration for [Lademonitor-Server](https://github.com/iDomi94/Lademonitor-Server)
-(a self-hosted charging session tracking app for an EV). Pulls statistics
+Home Assistant integration for [Lademonitor-Server](https://github.com/iDomi94/Lademonitor-Server)
+(a self-hosted charging session tracking app for an EV), available directly
+from the **Home Assistant Marketplace** (HACS). Pulls statistics
 (cost, consumption, km driven, AC/DC share) into Home Assistant as sensors
 and provides services to push automatically detected charging sessions to
 the server.
@@ -22,13 +23,12 @@ handling is required for automations.
 <!-- ha-marketplace:exclude-start -->
 [![Open Lademonitor in the Marketplace or HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=iDomi94&repository=Lademonitor-HA&category=integration)
 
-Since Home Assistant 2026.11, HACS is built in as the **Marketplace**. Until
-the integration is in its catalog, add it with the button above or by hand:
+Lademonitor is in the **Home Assistant Marketplace** catalog – there is no
+need to add a custom repository anymore. Use the button above or do it by hand:
 
-1. **Settings → Marketplace → "Add from link"** (before 2026.11:
-   HACS → Menu (⋮) → *Custom repositories*)
-2. Enter `iDomi94/Lademonitor-HA`, type *Integration*
-3. Install "Lademonitor"
+1. Open **Settings → Marketplace** (before Home Assistant 2026.11: HACS)
+2. Search for "Lademonitor" and install it
+3. Restart Home Assistant
 <!-- ha-marketplace:exclude-end -->
 
 [![Set up Lademonitor](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=lademonitor)
